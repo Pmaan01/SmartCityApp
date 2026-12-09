@@ -1,137 +1,174 @@
-# 🏙️ SmartCity Service Platform
+# SmartCity Service Platform 🏙️
 
-A full-stack civic engagement platform where citizens report city issues, track real-time status updates, and receive AI-powered notifications — built with Next.js 16, Prisma, and Google Gemini.
+A full-stack civic engagement application that helps residents report local issues, follow their progress, and receive updates from city administrators. The platform combines location-aware reporting, AI-assisted categorization, real-time status synchronization, and multi-channel notifications.
 
-> **Live demo:** [smart-city-app.vercel.app](https://smart-city-app-git-master-pmaan01s-projects.vercel.app)
-
----
-
-## ✨ Features
-
-### For Citizens
-- **Report issues** — submit photos, pin the location on a map, get AI-generated category and priority
-- **Track reports** — dashboard with live status badges on every submitted issue
-- **Issue detail page** — map pin, AI analysis card, comment thread, and progress timeline
-- **Notification bell** — in-app badge with dropdown, auto-marks read on open
-- **Email & SMS alerts** — opt-in notifications on every status change (Gmail SMTP + Twilio)
-- **Profile & settings** — display name, phone number, per-channel notification toggles
-- **AI Chatbot** — Gemini-powered assistant for city service questions
-
-### For Admins
-- **Admin dashboard** — filterable table of all city issues with inline status + priority dropdowns
-- **Instant citizen notification** — status change → Firebase real-time sync + email/SMS fires automatically
-
-### Platform
-- Google OAuth sign-in with welcome email on first login
-- Public city map — browse all issues without an account
-- AI auto-categorisation — pothole, flooding, graffiti, streetlight, and more
-- Firebase photo uploads with server-side Admin SDK
+**Live demo:** [Open SmartCity](https://smart-city-app-git-master-pmaan01s-projects.vercel.app)  
+**Source:** [Pmaan01/SmartCityApp](https://github.com/Pmaan01/SmartCityApp)
 
 ---
 
-## 🛠 Tech Stack
+## Features
 
-| Layer | Technology |
+### For residents
+- Submit an issue with a description, photo, and map location.
+- Receive AI-assisted category and priority suggestions.
+- Track submitted reports through a dashboard and issue timeline.
+- View issue details, map locations, and comment threads.
+- Receive in-app notifications and opt-in email/SMS status alerts.
+- Ask the Gemini-powered assistant questions about city services.
+- Browse reported issues on a public map.
+
+### For administrators
+- Review and filter submitted issues.
+- Update issue status and priority.
+- Trigger synchronized status updates and resident notifications.
+
+### Platform capabilities
+- Google OAuth sign-in through NextAuth.
+- Firebase Storage for uploaded photos.
+- Firebase Realtime Database synchronization for status updates.
+- Per-channel notification preferences for email and SMS.
+
+---
+
+## Technology stack
+
+| Layer | Technologies |
 |---|---|
-| Framework | Next.js 16.2 (App Router, Turbopack) |
-| Language | TypeScript 5 |
+| Framework | Next.js 16 App Router |
+| UI and language | React 19, TypeScript |
 | Styling | Tailwind CSS 4 |
-| Auth | NextAuth v5 beta · Google OAuth · PrismaAdapter |
-| Database | Neon PostgreSQL (serverless) |
-| ORM | Prisma 7 · PrismaNeon driver adapter |
-| AI | Google Gemini 2.0 Flash (`@google/generative-ai`) |
-| Maps | Google Maps JS API (`@react-google-maps/api`) |
-| Realtime | Firebase Realtime Database (Admin SDK server-side) |
-| Storage | Firebase Storage · Firebase Admin SDK |
-| Email | Nodemailer · Gmail SMTP |
+| Authentication | NextAuth v5, Google OAuth, Prisma Adapter |
+| Database | Neon serverless PostgreSQL |
+| ORM | Prisma 7 with Neon adapter |
+| AI | Google Gemini via `@google/generative-ai` |
+| Maps | Google Maps JavaScript API, `@react-google-maps/api` |
+| Realtime | Firebase Realtime Database |
+| File storage | Firebase Storage |
+| Email | Nodemailer with Gmail SMTP |
 | SMS | Twilio |
-| Deployment | Vercel |
+| Hosting | Vercel |
 
 ---
 
-## 🚀 Getting Started
+## Architecture overview
+
+```mermaid
+flowchart TD
+    Resident[Resident / Administrator] --> App[Next.js application]
+    App --> Auth[NextAuth / Google OAuth]
+    App --> API[Next.js Route Handlers]
+    API --> Prisma[Prisma ORM]
+    Prisma --> DB[(Neon PostgreSQL)]
+    API --> Gemini[Google Gemini]
+    API --> Firebase[Firebase Admin SDK]
+    Firebase --> RTDB[(Realtime Database)]
+    Firebase --> Storage[(Firebase Storage)]
+    API --> Mail[Nodemailer / Gmail SMTP]
+    API --> SMS[Twilio]
+    App --> Maps[Google Maps]
+```
+
+### Main workflows
+
+**Resident submits a report**
+1. The resident enters a description and selects a location on the map.
+2. An optional photo is uploaded to Firebase Storage.
+3. The issue API uses Gemini to suggest a category and priority.
+4. Prisma stores the report in Neon PostgreSQL.
+5. The resident can follow the report from the dashboard and issue detail page.
+
+**Administrator changes an issue status**
+1. An administrator updates the status from the admin dashboard.
+2. The API persists the change through Prisma.
+3. Firebase Realtime Database is synchronized.
+4. The notification service creates an in-app notification and sends email/SMS when the resident has enabled those channels.
+
+---
+
+## Getting started
 
 ### Prerequisites
+- Node.js 20 or later
+- npm
+- A [Neon](https://neon.tech/) PostgreSQL database
+- A [Firebase](https://firebase.google.com/) project with Storage and Realtime Database enabled
+- A [Google Cloud](https://console.cloud.google.com/) project with OAuth, Maps JavaScript API, and Gemini API access
+- Gmail SMTP app-password credentials for email
+- A [Twilio](https://www.twilio.com/) account for SMS (optional)
 
-- Node.js 18+
-- [Neon](https://neon.tech) PostgreSQL database
-- [Firebase](https://firebase.google.com) project (Storage + Realtime Database enabled)
-- [Google Cloud](https://console.cloud.google.com) project with:
-  - OAuth 2.0 credentials (Web application)
-  - Maps JavaScript API enabled
-  - Generative Language API enabled
-- Gmail account + [App Password](https://myaccount.google.com/apppasswords) for SMTP
-- [Twilio](https://twilio.com) account *(optional — for SMS)*
-
-### Installation
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/Pmaan01/SmartCityApp.git
 cd SmartCityApp
-npm install
+npm ci
 ```
 
-### Environment Variables
+### 2. Configure environment variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root. Use your own credentials; never commit secrets.
 
 ```env
-# ── Database ──────────────────────────────────────────────
-DATABASE_URL="postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require"
+# Database
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=require"
 
-# ── Auth ──────────────────────────────────────────────────
-AUTH_SECRET="run: openssl rand -base64 32"
+# Authentication
+AUTH_SECRET="generate-a-long-random-secret"
 AUTH_URL="http://localhost:3000"
 AUTH_GOOGLE_ID="your-google-oauth-client-id"
 AUTH_GOOGLE_SECRET="your-google-oauth-client-secret"
 
-# ── Gemini AI ─────────────────────────────────────────────
+# Google Gemini
 GEMINI_API_KEY="your-gemini-api-key"
 
-# ── Google Maps ───────────────────────────────────────────
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="your-maps-api-key"
+# Google Maps
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY="your-google-maps-api-key"
 
-# ── Firebase (client SDK) ─────────────────────────────────
+# Firebase client configuration
 NEXT_PUBLIC_FIREBASE_API_KEY="..."
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="your-project.firebaseapp.com"
 NEXT_PUBLIC_FIREBASE_DATABASE_URL="https://your-project-default-rtdb.firebaseio.com"
-NEXT_PUBLIC_FIREBASE_PROJECT_ID="your-project"
+NEXT_PUBLIC_FIREBASE_PROJECT_ID="your-project-id"
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="your-project.appspot.com"
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="..."
 NEXT_PUBLIC_FIREBASE_APP_ID="..."
 
-# ── Firebase Admin (server SDK) ───────────────────────────
+# Firebase Admin SDK
 FIREBASE_CLIENT_EMAIL="firebase-adminsdk@your-project.iam.gserviceaccount.com"
 FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 
-# ── Email — Gmail SMTP ────────────────────────────────────
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your.email@gmail.com
-SMTP_PASS=abcdefghijklmnop   # 16-char App Password, no spaces
+# Email (Gmail SMTP)
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="your.email@gmail.com"
+SMTP_PASS="your-gmail-app-password"
 EMAIL_FROM="SmartCity <your.email@gmail.com>"
 
-# ── Twilio (optional) ─────────────────────────────────────
-TWILIO_ACCOUNT_SID="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# Twilio (optional)
+TWILIO_ACCOUNT_SID="your-account-sid"
 TWILIO_AUTH_TOKEN="your-auth-token"
 TWILIO_PHONE_NUMBER="+15550000000"
 ```
 
-### Database Setup
+Generate an authentication secret with:
 
 ```bash
-# Apply schema to Neon and generate Prisma client
-npx prisma db push
+openssl rand -base64 32
+```
+
+### 3. Prepare the database
+
+Generate the Prisma client and apply the current Prisma schema to your development database:
+
+```bash
 npx prisma generate
+npx prisma db push
 ```
 
-Grant yourself admin access in the Neon SQL editor:
+For local development, assign the administrator role to your own account using the appropriate user record in your database. Do not use a real user's email in public documentation or source control.
 
-```sql
-UPDATE "User" SET role = 'ADMIN' WHERE email = 'your@email.com';
-```
-
-### Run Locally
+### 4. Run the application
 
 ```bash
 npm run dev
@@ -139,81 +176,64 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### 5. Production build
+
+```bash
+npm run lint
+npm run build
+npm start
+```
+
+The build script generates the Prisma client before building the Next.js application.
+
 ---
 
-## 📁 Project Structure
+## Project structure
 
-```
+The main application code is organized under `src/`:
+
+```text
 src/
 ├── app/
-│   ├── (citizen)/            # Citizen-facing pages (auth-protected)
-│   │   ├── layout.tsx        # Sticky navbar with notification bell
-│   │   ├── dashboard/        # My Reports list
-│   │   ├── report/           # Issue submission form
-│   │   ├── issues/[id]/      # Issue detail + comment thread
-│   │   └── profile/          # Settings + notification preferences
-│   ├── admin/                # Admin dashboard (ADMIN role only)
-│   ├── api/
-│   │   ├── auth/             # NextAuth [...nextauth] handler
-│   │   ├── issues/           # GET · POST issues; PATCH · GET [id]; POST comments
-│   │   ├── notifications/    # GET in-app list; PATCH mark-all-read
-│   │   ├── profile/          # GET · PUT user profile
-│   │   └── upload/           # Firebase Storage upload
-│   ├── auth/signin/          # Custom Google sign-in page
-│   └── map/                  # Public city map (no auth required)
+│   ├── (citizen)/       # Citizen dashboard, reports, issue details, profile
+│   ├── admin/           # Administrator dashboard
+│   ├── api/             # Authentication, issues, notifications, profile, uploads
+│   ├── auth/             # Sign-in experience
+│   └── map/              # Public issue map
 ├── components/
-│   ├── chat/                 # Gemini chatbot floating widget
-│   ├── map/                  # LocationPicker (report form) · IssueMap (detail)
-│   └── notifications/        # NotificationBell (polls every 30 s)
+│   ├── chat/             # Gemini-powered assistant
+│   ├── map/              # Location picker and issue maps
+│   └── notifications/    # Notification interface
 └── lib/
-    ├── auth.ts               # NextAuth config · welcome email on createUser
-    ├── prisma.ts             # PrismaNeon singleton
-    ├── firebase.ts           # Firebase client SDK init
-    ├── firebase-admin.ts     # Firebase Admin SDK (Storage + Realtime DB)
-    ├── gemini.ts             # Gemini chat + issue categorisation
-    ├── notifications.ts      # sendEmail · sendSMS · notifyStatusChange
-    └── email-templates.ts    # Responsive HTML email templates
+    ├── auth.ts
+    ├── prisma.ts
+    ├── firebase.ts
+    ├── firebase-admin.ts
+    ├── gemini.ts
+    └── notifications.ts
 ```
 
 ---
 
-## 🗺 Key Flows
+## Deployment
 
-### Citizen reports an issue
-1. Fills form → picks map location → optionally attaches photo
-2. Photo uploads to Firebase Storage
-3. `POST /api/issues` → Gemini categorises description → Prisma saves to Neon
-4. Redirect to `/dashboard` with success banner
+The application is configured for deployment on [Vercel](https://vercel.com/).
 
-### Admin updates status
-1. Selects new status in Admin Dashboard dropdown
-2. `PATCH /api/issues/[id]` → Prisma updates DB → Firebase Realtime DB synced (Admin SDK)
-3. `notifyStatusChange` runs in parallel:
-   - **In-app** notification created (always)
-   - **Email** sent via Gmail SMTP if `notificationEmail = true`
-   - **SMS** sent via Twilio if `notificationSms = true` and phone number is saved
-
-### Notification bell
-- Fetches `/api/notifications` on mount and every 30 seconds
-- Red badge shows unread count (capped at "9+")
-- Opens dropdown with status-coloured dots, relative timestamps ("5m ago"), "View issue →" links
-- Marks all read the moment the dropdown opens
+1. Import the GitHub repository into Vercel.
+2. Add the required environment variables in the Vercel project settings.
+3. Set the production authentication URL.
+4. Add the production callback URL to the Google OAuth client.
+5. Deploy and verify database, Firebase, email, SMS, and Maps integrations.
 
 ---
 
-## ☁️ Deploying to Vercel
+## Notes
 
-1. Push to GitHub and import the repo at [vercel.com/new](https://vercel.com/new)
-2. Add all env vars above in **Settings → Environment Variables**
-3. Set `AUTH_URL` to your Vercel production URL
-4. Add the callback URL to your Google OAuth client's allowed redirect URIs:
-   ```
-   https://your-app.vercel.app/api/auth/callback/google
-   ```
-5. Click **Deploy** — `prisma generate` runs automatically via the build script
+- Gemini output is used to assist categorization; administrators remain responsible for reviewing and updating issue information.
+- SMS requires Twilio credentials and user opt-in.
+- Keep Firebase Admin credentials, database URLs, OAuth secrets, and SMTP/Twilio credentials out of Git.
+- The repository README describes the intended application flows; deployment credentials and third-party service availability are environment-specific.
 
----
+## Author
 
-## 📄 License
-
-MIT
+**Parveen Maan** · [GitHub](https://github.com/Pmaan01) · [LinkedIn](https://www.linkedin.com/in/parveenmaan/)
