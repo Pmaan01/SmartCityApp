@@ -1,26 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createCommentSchema, formatZodError } from "@/lib/validation";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user.organizationId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const { body } = await req.json();
+  const parsed = createCommentSchema.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: formatZodError(parsed.error) }, { status: 400 });
+  }
+  const { body } = parsed.data;
 
-  if (!body?.trim()) {
-    return NextResponse.json({ error: "Comment cannot be empty" }, { status: 400 });
+  const issue = await prisma.issue.findUnique({ where: { id }, select: { id: true, organizationId: true } });
+  if (!issue || issue.organizationId !== session.user.organizationId) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const issue = await prisma.issue.findUnique({ where: { id }, select: { id: true } });
-  if (!issue) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
   const comment = await prisma.comment.create({
-    data: { body: body.trim(), issueId: id, authorId: session.user.id },
+    data: { body, issueId: id, authorId: session.user.id },
     include: { author: { select: { id: true, name: true, image: true } } },
   });
 

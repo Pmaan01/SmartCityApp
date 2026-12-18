@@ -2,10 +2,15 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Google from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
-import type { Role } from "@prisma/client";
+import type { Role, Plan } from "@prisma/client";
 import { sendEmail } from "@/lib/notifications";
 import { welcomeEmail } from "@/lib/email-templates";
-type DBUser = { role?: Role; phone?: string | null };
+type DBUser = {
+  role?: Role;
+  phone?: string | null;
+  organizationId?: string | null;
+  organization?: { name: string; slug: string; plan: Plan } | null;
+};
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -22,9 +27,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async session({ session, user }) {
       if (session.user) {
+        const dbUser = user as DBUser;
         session.user.id = user.id;
-        session.user.role = (user as DBUser).role ?? "CITIZEN";
-        session.user.phone = (user as DBUser).phone ?? null;
+        session.user.role = dbUser.role ?? "CITIZEN";
+        session.user.phone = dbUser.phone ?? null;
+        session.user.organizationId = dbUser.organizationId ?? null;
+
+        if (dbUser.organizationId) {
+          const org = await prisma.organization.findUnique({
+            where: { id: dbUser.organizationId },
+            select: { name: true, slug: true, plan: true },
+          });
+          session.user.organizationName = org?.name ?? null;
+          session.user.organizationSlug = org?.slug ?? null;
+          session.user.organizationPlan = org?.plan ?? null;
+        } else {
+          session.user.organizationName = null;
+          session.user.organizationSlug = null;
+          session.user.organizationPlan = null;
+        }
       }
       return session;
     },
@@ -51,6 +72,10 @@ declare module "next-auth" {
       image?: string | null;
       role: Role;
       phone?: string | null;
+      organizationId: string | null;
+      organizationName: string | null;
+      organizationSlug: string | null;
+      organizationPlan: Plan | null;
     };
   }
 }

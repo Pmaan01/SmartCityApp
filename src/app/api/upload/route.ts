@@ -10,7 +10,15 @@ export async function POST(req: NextRequest) {
   const file = form.get("file") as File | null;
   if (!file) return NextResponse.json({ error: "No file" }, { status: 400 });
 
-  const ext = file.name.split(".").pop();
+  if (!file.type.startsWith("image/")) {
+    return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
+  }
+  const MAX_SIZE = 10 * 1024 * 1024; // 10MB, matches the report form's stated limit
+  if (file.size > MAX_SIZE) {
+    return NextResponse.json({ error: "File is too large (max 10MB)" }, { status: 400 });
+  }
+
+  const ext = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "jpg";
   const path = `issues/${session.user.id}/${Date.now()}.${ext}`;
   const bytes = await file.arrayBuffer();
 

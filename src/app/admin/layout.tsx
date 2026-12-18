@@ -6,6 +6,7 @@ import { signOut } from "@/lib/auth";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session) redirect("/auth/signin");
+  if (!session.user.organizationId) redirect("/onboarding");
   if (session.user.role !== "ADMIN") redirect("/dashboard");
 
   return (
@@ -20,11 +21,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </svg>
             </div>
             <span className="font-bold text-white text-sm tracking-tight">SmartCity <span className="text-violet-400">Admin</span></span>
+            {session.user.organizationName && (
+              <span className="text-xs text-gray-500 border-l border-gray-800 pl-2.5 ml-0.5">{session.user.organizationName}</span>
+            )}
           </div>
 
           <nav className="flex items-center gap-1">
             <Link href="/admin" className="px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all">
               Dashboard
+            </Link>
+            <Link href="/admin/settings" className="px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all">
+              Settings
+            </Link>
+            <Link href="/admin/billing" className="px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all">
+              Billing
             </Link>
             <Link href="/map" className="px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all">
               City Map

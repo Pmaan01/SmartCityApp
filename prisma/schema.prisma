@@ -40,6 +40,28 @@ enum NotificationChannel {
   IN_APP
 }
 
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+model Organization {
+  id                   String   @id @default(cuid())
+  name                 String
+  slug                 String   @unique
+  plan                 Plan     @default(FREE)
+  stripeCustomerId     String?  @unique
+  stripeSubscriptionId String?  @unique
+  subscriptionStatus   String?
+  inviteCode           String   @unique @default(cuid())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  users  User[]
+  issues Issue[]
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -50,15 +72,19 @@ model User {
   role              Role      @default(CITIZEN)
   notificationEmail Boolean   @default(true)
   notificationSms   Boolean   @default(false)
+  organizationId    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
   accounts       Account[]
   sessions       Session[]
   reportedIssues Issue[]        @relation("ReportedBy")
   assignedIssues Issue[]        @relation("AssignedTo")
   comments       Comment[]
   notifications  Notification[]
+
+  @@index([organizationId])
 }
 
 model Account {
@@ -111,10 +137,12 @@ model Issue {
   aiSummary    String?
   reportedById String
   assignedToId String?
+  organizationId String
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   resolvedAt   DateTime?
 
+  organization  Organization   @relation(fields: [organizationId], references: [id])
   reportedBy    User           @relation("ReportedBy", fields: [reportedById], references: [id])
   assignedTo    User?          @relation("AssignedTo", fields: [assignedToId], references: [id])
   comments      Comment[]
@@ -123,6 +151,7 @@ model Issue {
   @@index([status])
   @@index([category])
   @@index([lat, lng])
+  @@index([organizationId])
 }
 
 model Comment {

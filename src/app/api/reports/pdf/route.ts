@@ -6,9 +6,10 @@ import { prisma } from "@/lib/prisma";
 // This endpoint returns the raw data needed for the PDF.
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || session.user.role !== "ADMIN" || !session.user.organizationId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const organizationId = session.user.organizationId;
 
   const { searchParams } = new URL(req.url);
   const month = searchParams.get("month"); // format: YYYY-MM
@@ -19,15 +20,15 @@ export async function GET(req: NextRequest) {
 
   const [issues, total, resolved, byCategory] = await Promise.all([
     prisma.issue.findMany({
-      where: { createdAt: { gte: start, lte: end } },
+      where: { organizationId, createdAt: { gte: start, lte: end } },
       include: { reportedBy: { select: { name: true } } },
       orderBy: { createdAt: "asc" },
     }),
-    prisma.issue.count({ where: { createdAt: { gte: start, lte: end } } }),
-    prisma.issue.count({ where: { createdAt: { gte: start, lte: end }, status: "RESOLVED" } }),
+    prisma.issue.count({ where: { organizationId, createdAt: { gte: start, lte: end } } }),
+    prisma.issue.count({ where: { organizationId, createdAt: { gte: start, lte: end }, status: "RESOLVED" } }),
     prisma.issue.groupBy({
       by: ["category"],
-      where: { createdAt: { gte: start, lte: end } },
+      where: { organizationId, createdAt: { gte: start, lte: end } },
       _count: { category: true },
     }),
   ]);

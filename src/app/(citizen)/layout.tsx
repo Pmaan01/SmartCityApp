@@ -7,6 +7,7 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 export default async function CitizenLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session) redirect("/auth/signin");
+  if (!session.user.organizationId) redirect("/onboarding");
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -23,6 +24,11 @@ export default async function CitizenLayout({ children }: { children: React.Reac
             <span className="font-bold text-lg bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
               SmartCity
             </span>
+            {session.user.organizationName && (
+              <span className="hidden sm:inline text-xs font-medium text-gray-400 dark:text-gray-500 border-l border-gray-200 dark:border-gray-700 pl-2.5 ml-0.5">
+                {session.user.organizationName}
+              </span>
+            )}
           </Link>
 
           {/* Nav links */}
@@ -54,6 +60,17 @@ export default async function CitizenLayout({ children }: { children: React.Reac
               </svg>
               City Map
             </Link>
+            {["WORKER", "ADMIN"].includes(session.user.role) && (
+              <Link
+                href="/worker"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 transition-all duration-150"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                My Tasks
+              </Link>
+            )}
           </div>
 
           {/* User section */}

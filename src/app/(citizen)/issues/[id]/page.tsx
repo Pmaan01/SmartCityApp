@@ -54,7 +54,7 @@ export default async function IssueDetailPage({
     },
   });
 
-  if (!issue) notFound();
+  if (!issue || issue.organizationId !== session?.user.organizationId) notFound();
 
   const priority = PRIORITY_LABELS[issue.priority] ?? PRIORITY_LABELS[1];
   const icon = CATEGORY_ICONS[issue.category] ?? "📌";

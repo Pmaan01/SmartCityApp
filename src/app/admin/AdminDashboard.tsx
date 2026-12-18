@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useMemo } from "react";
+import DownloadReportButton from "./DownloadReportButton";
+import CategoryBarChart from "./CategoryBarChart";
+import TrendChart from "./TrendChart";
 
 type Issue = {
   id: string;
   title: string;
+  description: string;
   category: string;
   status: string;
   priority: number;
@@ -53,13 +57,47 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
   const [issues, setIssues] = useState(initialIssues);
   const [filter, setFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const filtered = issues.filter((i) => {
     const statusMatch = filter === "ALL" || i.status === filter;
     const categoryMatch = categoryFilter === "ALL" || i.category === categoryFilter;
-    return statusMatch && categoryMatch;
+    const q = search.trim().toLowerCase();
+    const searchMatch = !q || i.title.toLowerCase().includes(q) || i.description.toLowerCase().includes(q);
+    return statusMatch && categoryMatch && searchMatch;
   });
+
+  const categoryData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const i of issues) counts[i.category] = (counts[i.category] ?? 0) + 1;
+    return Object.entries(counts).map(([category, count]) => ({ category, count }));
+  }, [issues]);
+
+  const weeklyTrend = useMemo(() => {
+    const now = new Date();
+    const weeks: { label: string; start: Date; count: number }[] = [];
+    for (let i = 7; i >= 0; i--) {
+      const start = new Date(now);
+      start.setDate(now.getDate() - i * 7 - now.getDay());
+      start.setHours(0, 0, 0, 0);
+      weeks.push({
+        label: start.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        start,
+        count: 0,
+      });
+    }
+    for (const issue of issues) {
+      const created = new Date(issue.createdAt);
+      for (let i = weeks.length - 1; i >= 0; i--) {
+        if (created >= weeks[i].start) {
+          weeks[i].count++;
+          break;
+        }
+      }
+    }
+    return weeks.map(({ label, count }) => ({ label, count }));
+  }, [issues]);
 
   async function updateStatus(id: string, status: string) {
     startTransition(async () => {
@@ -85,6 +123,11 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold text-white">Issues</h1>
+        <DownloadReportButton />
+      </div>
+
       {/* Stats cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
         {[
@@ -99,6 +142,16 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
             <p className={`text-3xl font-bold ${s.color}`}>{s.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Analytics */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+          <TrendChart points={weeklyTrend} />
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+          <CategoryBarChart data={categoryData} />
+        </div>
       </div>
 
       {/* Filters */}
@@ -119,16 +172,25 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
           ))}
         </div>
 
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="text-xs bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
-        >
-          <option value="ALL">All Categories</option>
-          {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search title or description…"
+            className="text-xs bg-gray-800 border border-gray-700 text-gray-300 placeholder-gray-500 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 w-52"
+          />
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="text-xs bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+          >
+            <option value="ALL">All Categories</option>
+            {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Issues count */}

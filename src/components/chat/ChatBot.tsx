@@ -6,6 +6,7 @@ type Message = { role: "user" | "model"; text: string };
 
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     { role: "model", text: "Hi! I can help you report city issues or answer questions about our services. How can I help?" },
   ]);
@@ -14,8 +15,17 @@ export default function ChatBot() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    fetch("/api/auth/session")
+      .then((res) => res.json())
+      .then((data) => setSignedIn(Boolean(data?.user)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  if (!signedIn) return null;
 
   async function send() {
     if (!input.trim() || loading) return;

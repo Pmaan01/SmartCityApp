@@ -70,10 +70,13 @@ export default function ReportForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, photoUrl, category: form.category || undefined }),
       });
-      if (!res.ok) throw new Error("Failed to submit");
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Failed to submit");
+      }
       router.push("/dashboard?submitted=1");
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setSubmitting(false);
     }
   };

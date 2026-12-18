@@ -10,7 +10,7 @@ export function middleware(req: NextRequest) {
     : "authjs.session-token";
   const isAuthenticated = !!req.cookies.get(cookieName);
 
-  const protectedPaths = ["/dashboard", "/report", "/admin"];
+  const protectedPaths = ["/dashboard", "/report", "/admin", "/map", "/profile", "/onboarding", "/issues", "/worker"];
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
 
   if (isProtected && !isAuthenticated) {
@@ -19,5 +19,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/report/:path*", "/admin/:path*"],
+  matcher: ["/dashboard/:path*", "/report/:path*", "/admin/:path*", "/map/:path*", "/profile/:path*", "/onboarding/:path*", "/issues/:path*", "/worker/:path*"],
 };

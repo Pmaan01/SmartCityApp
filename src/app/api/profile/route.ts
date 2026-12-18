@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { updateProfileSchema, formatZodError } from "@/lib/validation";
 
 export async function GET() {
   const session = await auth();
@@ -27,7 +28,11 @@ export async function PUT(req: NextRequest) {
   const session = await auth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { name, phone, notificationEmail, notificationSms } = await req.json();
+  const parsed = updateProfileSchema.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: formatZodError(parsed.error) }, { status: 400 });
+  }
+  const { name, phone, notificationEmail, notificationSms } = parsed.data;
 
   const updated = await prisma.user.update({
     where: { id: session.user.id },
