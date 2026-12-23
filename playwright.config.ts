@@ -16,8 +16,18 @@ export default defineConfig({
     },
     {
       name: "chromium",
+      testIgnore: "**/mobile.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        storageState: "src/tests/e2e/auth.json",
+      },
+      dependencies: ["setup"],
+    },
+    {
+      name: "mobile",
+      testMatch: "**/mobile.spec.ts",
+      use: {
+        viewport: { width: 390, height: 844 },
         storageState: "src/tests/e2e/auth.json",
       },
       dependencies: ["setup"],

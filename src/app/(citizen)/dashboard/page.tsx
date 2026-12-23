@@ -6,10 +6,10 @@ import IssueList from "./IssueList";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string }>;
+  searchParams: Promise<{ submitted?: string; photoSkipped?: string }>;
 }) {
   const session = await auth();
-  const { submitted } = await searchParams;
+  const { submitted, photoSkipped } = await searchParams;
 
   const issues = await prisma.issue.findMany({
     where: { reportedById: session!.user.id, organizationId: session!.user.organizationId! },
@@ -17,12 +17,12 @@ export default async function DashboardPage({
   });
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Reports</h1>
+    <div className="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+      <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">My Reports</h1>
         <Link
           href="/report"
-          className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition"
+          className="px-3.5 sm:px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition whitespace-nowrap"
         >
           + New Report
         </Link>
@@ -31,6 +31,7 @@ export default async function DashboardPage({
       {submitted && (
         <div className="mb-6 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-xl px-4 py-3 text-green-700 dark:text-green-400 text-sm">
           ✓ Your report was submitted! We&apos;ll notify you when there&apos;s an update.
+          {photoSkipped && " (Your photo couldn't be uploaded, but the rest of the report went through.)"}
         </div>
       )}
 

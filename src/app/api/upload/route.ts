@@ -22,12 +22,17 @@ export async function POST(req: NextRequest) {
   const path = `issues/${session.user.id}/${Date.now()}.${ext}`;
   const bytes = await file.arrayBuffer();
 
-  const bucket = adminStorage.bucket();
-  const fileRef = bucket.file(path);
+  try {
+    const bucket = adminStorage.bucket();
+    const fileRef = bucket.file(path);
 
-  await fileRef.save(Buffer.from(bytes), { contentType: file.type });
-  await fileRef.makePublic();
+    await fileRef.save(Buffer.from(bytes), { contentType: file.type });
+    await fileRef.makePublic();
 
-  const url = `https://storage.googleapis.com/${bucket.name}/${path}`;
-  return NextResponse.json({ url });
+    const url = `https://storage.googleapis.com/${bucket.name}/${path}`;
+    return NextResponse.json({ url });
+  } catch (err) {
+    console.error("Photo upload failed:", err);
+    return NextResponse.json({ error: "Could not upload the photo. You can still submit without it." }, { status: 502 });
+  }
 }

@@ -54,9 +54,12 @@ export default function ChatBot() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50">
       {open && (
-        <div className="mb-3 w-80 bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden" style={{ height: 420 }}>
+        <div
+          className="mb-3 w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
+          style={{ height: "min(420px, 70vh)" }}
+        >
           <div className="bg-indigo-600 px-4 py-3 flex items-center justify-between">
             <span className="text-white font-semibold text-sm">City Assistant</span>
             <button onClick={() => setOpen(false)} className="text-indigo-200 hover:text-white text-lg leading-none">&times;</button>

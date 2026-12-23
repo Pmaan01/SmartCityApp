@@ -35,6 +35,7 @@ export default function ReportForm() {
   const [photoPreview, setPhotoPreview] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [photoWarning, setPhotoWarning] = useState("");
 
   const handleLocation = useCallback((lat: number, lng: number, address: string) => {
     setForm((f) => ({ ...f, lat, lng, address }));
@@ -47,13 +48,21 @@ export default function ReportForm() {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
-  const uploadPhoto = async (): Promise<string> => {
-    if (!photoFile) return "";
-    const fd = new FormData();
-    fd.append("file", photoFile);
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const data = await res.json();
-    return data.url ?? "";
+  const uploadPhoto = async (): Promise<{ url: string; warning: string }> => {
+    if (!photoFile) return { url: "", warning: "" };
+    const fallbackWarning = "Could not upload your photo, but we submitted the rest of your report.";
+    try {
+      const fd = new FormData();
+      fd.append("file", photoFile);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        return { url: "", warning: data?.error ?? fallbackWarning };
+      }
+      return { url: data?.url ?? "", warning: "" };
+    } catch {
+      return { url: "", warning: fallbackWarning };
+    }
   };
 
   const handleSubmit = async () => {
@@ -63,8 +72,10 @@ export default function ReportForm() {
     }
     setSubmitting(true);
     setError("");
+    setPhotoWarning("");
     try {
-      const photoUrl = await uploadPhoto();
+      const { url: photoUrl, warning } = await uploadPhoto();
+      if (warning) setPhotoWarning(warning);
       const res = await fetch("/api/issues", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -74,7 +85,7 @@ export default function ReportForm() {
         const data = await res.json().catch(() => null);
         throw new Error(data?.error ?? "Failed to submit");
       }
-      router.push("/dashboard?submitted=1");
+      router.push(warning ? "/dashboard?submitted=1&photoSkipped=1" : "/dashboard?submitted=1");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setSubmitting(false);
@@ -82,30 +93,33 @@ export default function ReportForm() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Report a City Issue</h1>
-      <p className="text-gray-500 dark:text-gray-400 text-sm mb-8">
-        AI will automatically categorize and prioritize your report.
+    <div className="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+      <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-2">Report a City Issue</h1>
+      <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 sm:mb-8">
+        AI will automatically categorize and prioritize your report. Takes under a minute.
       </p>
 
       {/* Step indicator */}
-      <div className="flex items-center gap-2 mb-8">
+      <div className="flex items-center gap-1.5 sm:gap-2 mb-6 sm:mb-8">
         {[1, 2, 3].map((s) => (
-          <div key={s} className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
+          <div key={s} className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-initial">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors flex-shrink-0 ${
               step === s ? "bg-indigo-600 text-white" :
               step > s ? "bg-green-500 text-white" :
               "bg-gray-200 dark:bg-gray-700 text-gray-500"
             }`}>
               {step > s ? "✓" : s}
             </div>
-            <span className={`text-sm font-medium ${step === s ? "text-indigo-600" : "text-gray-400"}`}>
+            <span className={`hidden sm:inline text-sm font-medium ${step === s ? "text-indigo-600" : "text-gray-400"}`}>
               {s === 1 ? "Details" : s === 2 ? "Location" : "Photo"}
             </span>
-            {s < 3 && <div className="w-12 h-px bg-gray-200 dark:bg-gray-700 mx-1" />}
+            {s < 3 && <div className="flex-1 sm:w-12 sm:flex-initial h-px bg-gray-200 dark:bg-gray-700 mx-1" />}
           </div>
         ))}
       </div>
+      <p className="sm:hidden text-xs font-medium text-indigo-600 -mt-4 mb-6">
+        Step {step} of 3 — {step === 1 ? "Details" : step === 2 ? "Location" : "Photo"}
+      </p>
 
       {/* Step 1 — Details */}
       {step === 1 && (
@@ -134,13 +148,13 @@ export default function ReportForm() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category (optional — AI will detect)</label>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {CATEGORIES.map((c) => (
                 <button
                   key={c.value}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, category: f.category === c.value ? "" : c.value }))}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-xs transition-all ${
+                  className={`flex flex-col items-center gap-1 p-2.5 min-h-[64px] justify-center rounded-xl border text-xs transition-all ${
                     form.category === c.value
                       ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-600"
                       : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300"
@@ -208,13 +222,19 @@ export default function ReportForm() {
                   <p className="text-xs text-gray-400 mt-1">JPG, PNG or WEBP · max 10MB</p>
                 </div>
               )}
-              <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
             </label>
             {photoPreview && (
               <button type="button" onClick={() => { setPhotoFile(null); setPhotoPreview(""); }} className="text-xs text-red-500 mt-1 hover:underline">
                 Remove photo
               </button>
             )}
+            <p className="text-xs text-gray-400 mt-2 flex items-start gap-1.5">
+              <svg className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Your photo and location are only visible to your city&apos;s staff — never shared or sold.
+            </p>
           </div>
 
           {/* Summary card */}
@@ -225,6 +245,9 @@ export default function ReportForm() {
             <p className="text-xs text-indigo-500">Gemini will auto-categorize on submission</p>
           </div>
 
+          {photoWarning && !error && (
+            <p className="text-amber-600 dark:text-amber-400 text-sm">⚠ {photoWarning}</p>
+          )}
           {error && <p className="text-red-500 text-sm">{error}</p>}
 
           <div className="flex gap-3">

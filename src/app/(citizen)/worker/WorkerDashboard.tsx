@@ -71,17 +71,17 @@ export default function WorkerDashboard({ initialIssues }: { initialIssues: Issu
           {issue.aiSummary && (
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{issue.aiSummary}</p>
           )}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-xs text-gray-400">
-              <span>{issue.category.replace(/_/g, " ")}</span>
-              {issue.address && <span>📍 {issue.address}</span>}
-              {issue._count.comments > 0 && <span>{issue._count.comments} comments</span>}
+          <div className="flex items-center flex-wrap gap-2">
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400 min-w-0 flex-1">
+              <span className="whitespace-nowrap">{issue.category.replace(/_/g, " ")}</span>
+              {issue.address && <span className="truncate">📍 {issue.address}</span>}
+              {issue._count.comments > 0 && <span className="whitespace-nowrap">{issue._count.comments} comments</span>}
             </div>
             <select
               value={issue.status}
               onChange={(e) => updateStatus(issue.id, e.target.value)}
               disabled={isPending}
-              className={`text-xs font-medium px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 ${STATUS_STYLES[issue.status]}`}
+              className={`text-xs font-medium px-2.5 py-1.5 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 flex-shrink-0 ${STATUS_STYLES[issue.status]}`}
             >
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>{s.replace("_", " ")}</option>

@@ -11,7 +11,7 @@ export default async function OnboardingPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="bg-white rounded-2xl shadow-lg p-10 w-full max-w-md">
+      <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-10 w-full max-w-md">
         <h1 className="text-2xl font-bold text-gray-900 mb-2 text-center">Welcome to SmartCity</h1>
         <p className="text-gray-500 text-sm mb-8 text-center">
           Create a workspace for your city, or join one with an invite code.

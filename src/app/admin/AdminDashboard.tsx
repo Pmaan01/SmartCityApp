@@ -16,9 +16,11 @@ type Issue = {
   aiSummary: string | null;
   createdAt: string;
   reportedBy: { name: string | null; image: string | null } | null;
-  assignedTo: { name: string | null } | null;
+  assignedTo: { id: string; name: string | null } | null;
   _count: { comments: number };
 };
+
+type AssignableUser = { id: string; name: string | null };
 
 const STATUS_OPTIONS = ["SUBMITTED", "IN_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 
@@ -53,7 +55,15 @@ type Stats = {
   highPriority: number;
 };
 
-export default function AdminDashboard({ initialIssues, stats }: { initialIssues: Issue[]; stats: Stats }) {
+export default function AdminDashboard({
+  initialIssues,
+  stats,
+  assignableUsers,
+}: {
+  initialIssues: Issue[];
+  stats: Stats;
+  assignableUsers: AssignableUser[];
+}) {
   const [issues, setIssues] = useState(initialIssues);
   const [filter, setFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
@@ -64,7 +74,11 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
     const statusMatch = filter === "ALL" || i.status === filter;
     const categoryMatch = categoryFilter === "ALL" || i.category === categoryFilter;
     const q = search.trim().toLowerCase();
-    const searchMatch = !q || i.title.toLowerCase().includes(q) || i.description.toLowerCase().includes(q);
+    const searchMatch =
+      !q ||
+      i.title.toLowerCase().includes(q) ||
+      i.description.toLowerCase().includes(q) ||
+      (i.address ?? "").toLowerCase().includes(q);
     return statusMatch && categoryMatch && searchMatch;
   });
 
@@ -121,6 +135,18 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
     });
   }
 
+  async function updateAssignee(id: string, assignedToId: string) {
+    startTransition(async () => {
+      await fetch(`/api/issues/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assignedToId: assignedToId || null }),
+      });
+      const assignee = assignableUsers.find((u) => u.id === assignedToId) ?? null;
+      setIssues((prev) => prev.map((i) => (i.id === id ? { ...i, assignedTo: assignee } : i)));
+    });
+  }
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
@@ -155,13 +181,13 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center justify-between">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-2 sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5 -mx-1 px-1 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
           {["ALL", ...STATUS_OPTIONS].map((s) => (
             <button
               key={s}
               onClick={() => setFilter(s)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap ${
                 filter === s
                   ? "bg-violet-600 text-white"
                   : "bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white"
@@ -172,18 +198,18 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search title or description…"
-            className="text-xs bg-gray-800 border border-gray-700 text-gray-300 placeholder-gray-500 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 w-52"
+            placeholder="Search title, description or area…"
+            className="text-sm sm:text-xs bg-gray-800 border border-gray-700 text-gray-300 placeholder-gray-500 rounded-lg px-3 py-2 sm:py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 w-full sm:w-52"
           />
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="text-xs bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+            className="text-sm sm:text-xs bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-2 sm:py-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500 w-full sm:w-auto"
           >
             <option value="ALL">All Categories</option>
             {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
@@ -196,8 +222,88 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
       {/* Issues count */}
       <p className="text-sm text-gray-500">{filtered.length} issue{filtered.length !== 1 ? "s" : ""}</p>
 
-      {/* Table */}
-      <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+      {/* Mobile card list */}
+      <div className="md:hidden space-y-3" data-testid="mobile-issue-list">
+        {filtered.length === 0 ? (
+          <p className="text-center py-12 text-gray-600 text-sm">No issues found</p>
+        ) : (
+          filtered.map((issue) => (
+            <div key={issue.id} className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-200 text-sm truncate">{issue.title}</p>
+                  {issue.aiSummary && (
+                    <p className="text-xs text-gray-500 truncate mt-0.5">{issue.aiSummary}</p>
+                  )}
+                </div>
+                <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${PRIORITY_COLORS[issue.priority]}`} />
+              </div>
+
+              <div className="flex items-center flex-wrap gap-1.5 mb-3">
+                <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">
+                  {CATEGORY_LABELS[issue.category] ?? issue.category}
+                </span>
+                {issue.address && (
+                  <span className="text-xs text-gray-500 truncate max-w-[180px]">📍 {issue.address}</span>
+                )}
+                {issue._count.comments > 0 && (
+                  <span className="text-xs text-gray-600">{issue._count.comments} comment{issue._count.comments !== 1 ? "s" : ""}</span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <select
+                  value={issue.status}
+                  onChange={(e) => updateStatus(issue.id, e.target.value)}
+                  disabled={isPending}
+                  className={`text-xs font-medium px-2.5 py-2 rounded-lg border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-violet-500 w-full ${STATUS_STYLES[issue.status]}`}
+                >
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s} value={s}>{s.replace("_", " ")}</option>
+                  ))}
+                </select>
+                <select
+                  value={issue.priority}
+                  onChange={(e) => updatePriority(issue.id, Number(e.target.value))}
+                  disabled={isPending}
+                  className="text-xs font-medium px-2.5 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 focus:outline-none focus:ring-1 focus:ring-violet-500 w-full"
+                >
+                  {[1, 2, 3].map((p) => (
+                    <option key={p} value={p}>Priority: {PRIORITY_LABELS[p]}</option>
+                  ))}
+                </select>
+              </div>
+
+              <select
+                value={issue.assignedTo?.id ?? ""}
+                onChange={(e) => updateAssignee(issue.id, e.target.value)}
+                disabled={isPending}
+                className="text-xs bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-1 focus:ring-violet-500 w-full mb-3"
+              >
+                <option value="">Unassigned</option>
+                {assignableUsers.map((u) => (
+                  <option key={u.id} value={u.id}>Assign to {u.name ?? "Unnamed"}</option>
+                ))}
+              </select>
+
+              <div className="flex items-center justify-between text-xs text-gray-500">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {issue.reportedBy?.image && (
+                    <img src={issue.reportedBy.image} alt="" className="w-4 h-4 rounded-full flex-shrink-0" />
+                  )}
+                  <span className="truncate">{issue.reportedBy?.name ?? "Unknown"}</span>
+                </div>
+                <span className="whitespace-nowrap">
+                  {new Date(issue.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Table — desktop */}
+      <div className="hidden md:block bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -206,6 +312,7 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
                 <th className="text-left px-4 py-3 font-medium">Issue</th>
                 <th className="text-left px-4 py-3 font-medium">Category</th>
                 <th className="text-left px-4 py-3 font-medium">Status</th>
+                <th className="text-left px-4 py-3 font-medium">Assignee</th>
                 <th className="text-left px-4 py-3 font-medium">Reporter</th>
                 <th className="text-left px-4 py-3 font-medium">Date</th>
               </tr>
@@ -213,7 +320,7 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
             <tbody className="divide-y divide-gray-800/60">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-12 text-gray-600">No issues found</td>
+                  <td colSpan={7} className="text-center py-12 text-gray-600">No issues found</td>
                 </tr>
               ) : (
                 filtered.map((issue) => (
@@ -263,6 +370,21 @@ export default function AdminDashboard({ initialIssues, stats }: { initialIssues
                       >
                         {STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>{s.replace("_", " ")}</option>
+                        ))}
+                      </select>
+                    </td>
+
+                    {/* Assignee */}
+                    <td className="px-4 py-3">
+                      <select
+                        value={issue.assignedTo?.id ?? ""}
+                        onChange={(e) => updateAssignee(issue.id, e.target.value)}
+                        disabled={isPending}
+                        className="bg-gray-800 border border-gray-700 text-xs text-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-violet-500 cursor-pointer max-w-[130px]"
+                      >
+                        <option value="">Unassigned</option>
+                        {assignableUsers.map((u) => (
+                          <option key={u.id} value={u.id}>{u.name ?? "Unnamed"}</option>
                         ))}
                       </select>
                     </td>

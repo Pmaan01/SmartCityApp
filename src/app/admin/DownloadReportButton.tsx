@@ -64,7 +64,7 @@ export default function DownloadReportButton() {
           doc.addPage();
           y = 20;
         }
-        const line = `${new Date(issue.createdAt).toLocaleDateString()} — ${issue.title} (${issue.category.replace(/_/g, " ")}, ${issue.status})`;
+        const line = `${new Date(issue.createdAt).toLocaleDateString("en-US")} — ${issue.title} (${issue.category.replace(/_/g, " ")}, ${issue.status})`;
         doc.text(line, 14, y);
         y += 6;
       }

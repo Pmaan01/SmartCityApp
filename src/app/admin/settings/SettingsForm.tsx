@@ -20,7 +20,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
           readOnly
           value={value}
           onFocus={(e) => e.target.select()}
-          className="flex-1 bg-gray-950 border border-gray-800 text-gray-300 text-xs rounded-lg px-3 py-2 font-mono"
+          className="flex-1 min-w-0 bg-gray-950 border border-gray-800 text-gray-300 text-xs rounded-lg px-3 py-2 font-mono truncate"
         />
         <button
           onClick={() => {
@@ -84,7 +84,7 @@ export default function SettingsForm({ organization }: { organization: Organizat
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="flex-1 bg-gray-950 border border-gray-800 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-violet-500"
+            className="flex-1 min-w-0 bg-gray-950 border border-gray-800 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-violet-500"
           />
           <button
             type="submit"

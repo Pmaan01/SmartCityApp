@@ -64,11 +64,13 @@ export default function IssueList({ issues }: { issues: Issue[] }) {
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{issue.description}</p>
-                <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
-                  <span>{issue.category.replace("_", " ")}</span>
+                <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-2 text-xs text-gray-400 min-w-0">
+                  <span className="whitespace-nowrap">{issue.category.replace("_", " ")}</span>
                   <span>·</span>
-                  <span>{new Date(issue.createdAt).toLocaleDateString()}</span>
-                  {issue.address && <><span>·</span><span className="truncate">📍 {issue.address}</span></>}
+                  <span className="whitespace-nowrap">{new Date(issue.createdAt).toLocaleDateString("en-US")}</span>
+                  {issue.address && (
+                    <span className="truncate min-w-0 basis-full sm:basis-auto">📍 {issue.address}</span>
+                  )}
                 </div>
               </div>
               <svg className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-indigo-400 flex-shrink-0 mt-0.5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">

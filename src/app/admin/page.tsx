@@ -8,12 +8,12 @@ export default async function AdminPage() {
   const session = await auth();
   const organizationId = session!.user.organizationId!;
 
-  const [issues, total, submitted, inProgress, resolved, highPriority] = await Promise.all([
+  const [issues, total, submitted, inProgress, resolved, highPriority, staff] = await Promise.all([
     prisma.issue.findMany({
       where: { organizationId },
       include: {
         reportedBy: { select: { name: true, image: true } },
-        assignedTo: { select: { name: true } },
+        assignedTo: { select: { id: true, name: true } },
         _count: { select: { comments: true } },
       },
       orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
@@ -23,6 +23,11 @@ export default async function AdminPage() {
     prisma.issue.count({ where: { organizationId, status: { in: ["ASSIGNED", "IN_PROGRESS"] } } }),
     prisma.issue.count({ where: { organizationId, status: "RESOLVED" } }),
     prisma.issue.count({ where: { organizationId, priority: 3, status: { notIn: ["RESOLVED", "CLOSED"] } } }),
+    prisma.user.findMany({
+      where: { organizationId, role: { in: ["WORKER", "ADMIN"] } },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   const serialized = issues.map((i) => ({
@@ -35,6 +40,7 @@ export default async function AdminPage() {
     <AdminDashboard
       initialIssues={serialized}
       stats={{ total, submitted, inProgress, resolved, highPriority }}
+      assignableUsers={staff}
     />
   );
 }

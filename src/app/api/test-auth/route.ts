@@ -1,13 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { randomUUID } from "crypto";
 
 // Dev-only endpoint used by Playwright to create a real DB session without Google OAuth.
 // Never available in production.
-export async function GET() {
+export async function GET(req: NextRequest) {
   if (process.env.NODE_ENV === "production") {
     return NextResponse.json({ error: "Not available" }, { status: 403 });
   }
+
+  const roleParam = req.nextUrl.searchParams.get("role");
+  const role = roleParam === "ADMIN" || roleParam === "WORKER" ? roleParam : "CITIZEN";
+  const email = req.nextUrl.searchParams.get("email") ?? "playwright@test.local";
 
   const organization = await prisma.organization.upsert({
     where: { slug: "playwright-test" },
@@ -16,12 +20,12 @@ export async function GET() {
   });
 
   const user = await prisma.user.upsert({
-    where: { email: "playwright@test.local" },
-    update: { organizationId: organization.id, role: "CITIZEN" },
+    where: { email },
+    update: { organizationId: organization.id, role },
     create: {
-      email: "playwright@test.local",
-      name: "Playwright Tester",
-      role: "CITIZEN",
+      email,
+      name: role === "ADMIN" ? "Playwright Admin" : "Playwright Tester",
+      role,
       organizationId: organization.id,
     },
   });

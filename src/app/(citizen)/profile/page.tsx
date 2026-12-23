@@ -237,8 +237,8 @@ export default function ProfilePage() {
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-1.5">
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</label>
+      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2 mb-1.5">
+        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">{label}</label>
         {hint && <span className="text-xs text-gray-400">{hint}</span>}
       </div>
       {children}

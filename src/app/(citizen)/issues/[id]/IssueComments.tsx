@@ -28,7 +28,7 @@ function timeAgo(dateStr: string) {
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
-  return new Date(dateStr).toLocaleDateString();
+  return new Date(dateStr).toLocaleDateString("en-US");
 }
 
 export default function IssueComments({ issueId, initialComments, currentUserId }: Props) {
